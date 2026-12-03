@@ -56,7 +56,46 @@ def get_notes():
     conn.close()
 
     return jsonify([dict(note) for note in notes])
+# Update an existing note
+@app.route("/api/notes/<int:note_id>", methods=["PUT"])
+def update_note(note_id):
+    data = request.get_json()
+    content = data.get("content", "").strip()
 
+    if not content:
+        return jsonify({"error": "Note cannot be empty"}), 400
+
+    conn = get_db()
+    cursor = conn.execute(
+        "UPDATE notes SET content = ? WHERE id = ?",
+        (content, note_id)
+    )
+    conn.commit()
+    updated = cursor.rowcount
+    conn.close()
+
+    if updated == 0:
+        return jsonify({"error": "Note not found"}), 404
+
+    return jsonify({"message": "Note updated successfully!"})
+
+
+# Delete an existing note
+@app.route("/api/notes/<int:note_id>", methods=["DELETE"])
+def delete_note(note_id):
+    conn = get_db()
+    cursor = conn.execute(
+        "DELETE FROM notes WHERE id = ?",
+        (note_id,)
+    )
+    conn.commit()
+    deleted = cursor.rowcount
+    conn.close()
+
+    if deleted == 0:
+        return jsonify({"error": "Note not found"}), 404
+
+    return jsonify({"message": "Note deleted successfully!"})
 if __name__ == "__main__":
     create_table()
     app.run(debug=True)
